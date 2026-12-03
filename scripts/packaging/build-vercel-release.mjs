@@ -192,7 +192,13 @@ export default async function productionRoot(incoming,outgoing){
   let request;
   try{
     if(captureRuntimeConfiguration(process.env).origin!==canonicalOrigin)return handler(incoming,outgoing);
-    request=toHostedRequest(incoming,deploymentOrigin);
+    const hostHeaders=[];
+    for(let i=0;i<incoming.rawHeaders.length;i+=2)if(incoming.rawHeaders[i]?.toLowerCase()==='host')hostHeaders.push(incoming.rawHeaders[i+1]);
+    const requestOrigin=hostHeaders.length!==1?null:
+      hostHeaders[0]===host?deploymentOrigin:
+      hostHeaders[0]==='www.t34ch.com'?'https://www.t34ch.com':null;
+    if(!requestOrigin)return handler(incoming,outgoing);
+    request=toHostedRequest(incoming,requestOrigin);
   }catch{return handler(incoming,outgoing);}
   const headers=request.headers;
   if(headers.has('origin')||headers.get('sec-fetch-mode')!=='navigate'||headers.get('sec-fetch-dest')!=='document'||
