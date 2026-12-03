@@ -125,6 +125,13 @@ const response=state.override??{status,headers:{'cache-control':'no-store','cont
    const r=await invoke({...navigation,rawHeaders:navigation.rawHeaders.map(x=>x==='none'?site:x)});
    assert.equal(r.status,307);assert.equal(r.headers.location,canonical+'/');assert.equal(r.headers['cache-control'],'no-store');assert.equal(r.headers['referrer-policy'],'no-referrer');assert.equal(r.headers['set-cookie'],undefined);assert.equal(r.body,undefined);
   }
+  // The verified public custom domain is also an exact redirect-only host.
+  const customDomainNavigation={...navigation,rawHeaders:navigation.rawHeaders.map(x=>x===host?'www.t34ch.com':x)};
+  const customDomain=await invoke(customDomainNavigation);
+  assert.equal(customDomain.status,307);assert.equal(customDomain.headers.location,canonical+'/');
+  // The apex is a Vercel 308 redirect to www; arbitrary hosts remain rejected.
+  const unlisted=await invoke({...navigation,rawHeaders:navigation.rawHeaders.map(x=>x===host?'evil.test':x)});
+  assert.equal(unlisted.status,400);assert.match(String(unlisted.body),/INVALID_REQUEST/);
   // A Vercel protection cookie may accompany a legitimate document navigation;
   // it is never forwarded to the canonical domain or reissued by this response.
   assert.equal((await invoke({...navigation,rawHeaders:[...navigation.rawHeaders,'Cookie','synthetic-protection-cookie']})).status,307);
