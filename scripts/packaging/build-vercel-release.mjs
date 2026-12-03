@@ -195,7 +195,7 @@ export default async function productionRoot(incoming,outgoing){
     const hostHeaders=[];
     for(let i=0;i<incoming.rawHeaders.length;i+=2)if(incoming.rawHeaders[i]?.toLowerCase()==='host')hostHeaders.push(incoming.rawHeaders[i+1]);
     const requestOrigin=hostHeaders.length!==1?null:
-      hostHeaders[0]===host?deploymentOrigin:
+      hostHeaders[0]===new URL(deploymentOrigin).host?deploymentOrigin:
       hostHeaders[0]==='www.t34ch.com'?'https://www.t34ch.com':null;
     if(!requestOrigin)return handler(incoming,outgoing);
     request=toHostedRequest(incoming,requestOrigin);
